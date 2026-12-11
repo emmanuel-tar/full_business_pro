@@ -2,7 +2,7 @@ from django.urls import path
 from . import views
 urlpatterns = [
  path('room-rack/', views.room_rack, name='room_rack'),
- path('room-rack/<int:pk>/detail/', views.room_detail, name='room_detail'),
+ path('room-rack/<int:pk>/detail/', views.room_detail, name='rack_room_detail'),
  path('room-rack/extend/<int:pk>/', views.extend_stay_action, name='extend_stay'),
  path('room-rack/<int:pk>/dirty/', views.mark_room_dirty, name='mark_room_dirty'),
  path('room-rack/<int:pk>/maintenance/', views.maintenance_issue_create, name='maintenance_issue_create'),

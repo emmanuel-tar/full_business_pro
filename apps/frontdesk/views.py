@@ -199,7 +199,12 @@ def room_detail(request, pk):
         'can_manage_maintenance': can_manage_maintenance(request.user),
         'can_inspect_room': can_inspect_room(request.user),
     }
-    return render(request, 'frontdesk/_room_detail.html', context)
+    template = (
+        'frontdesk/_room_detail.html'
+        if request.headers.get('x-requested-with') == 'XMLHttpRequest'
+        else 'frontdesk/room_detail.html'
+    )
+    return render(request, template, context)
 
 
 @login_required

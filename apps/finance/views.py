@@ -13,7 +13,13 @@ from .models import Expense, ExpenseCategory, CashierShift, NightAudit
 from .forms import ExpenseForm, ExpenseCategoryForm, ShiftOpenForm
 
 MANAGEMENT_ROLES = ('super_admin','manager','accountant')
-def can_manage(user): return user.is_superuser or getattr(user,'role','') in MANAGEMENT_ROLES
+def can_manage(user):
+    return (
+        user.is_superuser
+        or getattr(user,'role','') in MANAGEMENT_ROLES
+        or user.has_permission_code('finance.record_expense')
+        or user.has_permission_code('finance.process_payment')
+    )
 
 def money_sum(queryset, field='amount'):
     return queryset.aggregate(total=Sum(field))['total'] or Decimal('0.00')

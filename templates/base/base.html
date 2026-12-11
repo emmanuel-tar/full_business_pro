@@ -1,1 +1,142 @@
-{% load static %}<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{% block title %}Full Business Pro{% endblock %}</title><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet"><link href="{% static 'css/app.css' %}" rel="stylesheet"></head><body><div class="app-shell"><aside class="sidebar"><a class="brand" href="{% url 'dashboard' %}"><span class="brand-mark">FB</span><span>FULL BUSINESS<strong>PRO</strong></span></a><div class="nav-label">WORKSPACE</div><a class="nav-link" href="{% url 'dashboard' %}"><i class="fa-solid fa-chart-pie"></i> Overview</a><a class="nav-link" href="{% url 'booking_list' %}"><i class="fa-regular fa-calendar-check"></i> Reservations</a><a class="nav-link" href="{% url 'room_rack' %}"><i class="fa-solid fa-table-cells-large"></i> Room rack</a><a class="nav-link" href="{% url 'housekeeping_list' %}"><i class="fa-solid fa-broom"></i> Housekeeping</a><div class="nav-label mt-3">ROOM MANAGEMENT</div><a class="nav-link" href="{% url 'room_overview' %}"><i class="fa-solid fa-chart-column"></i> Room overview</a><a class="nav-link" href="{% url 'room_types' %}"><i class="fa-solid fa-layer-group"></i> Room types</a><a class="nav-link" href="{% url 'floors' %}"><i class="fa-solid fa-stairs"></i> Floors</a><a class="nav-link" href="{% url 'room_list' %}"><i class="fa-solid fa-bed"></i> All rooms</a><a class="nav-link" href="{% url 'bulk_room_create' %}"><i class="fa-solid fa-list-ol"></i> Bulk room creation</a><div class="nav-label mt-3">EMPLOYEE MANAGEMENT</div><a class="nav-link" href="{% url 'employee_dashboard' %}"><i class="fa-solid fa-chart-pie"></i> Employee dashboard</a><a class="nav-link" href="{% url 'employees' %}"><i class="fa-solid fa-users"></i> All employees</a><a class="nav-link" href="{% url 'employee_create' %}"><i class="fa-solid fa-user-plus"></i> Add employee</a><a class="nav-link" href="{% url 'departments' %}"><i class="fa-solid fa-building"></i> Departments</a><a class="nav-link" href="{% url 'positions' %}"><i class="fa-solid fa-id-badge"></i> Job positions</a><a class="nav-link" href="{% url 'reporting_structure' %}"><i class="fa-solid fa-sitemap"></i> Reporting structure</a><div class="nav-label mt-3">ACCESS CONTROL</div><a class="nav-link" href="{% url 'role_list' %}"><i class="fa-solid fa-user-shield"></i> Roles</a><a class="nav-link" href="{% url 'permissions_list' %}"><i class="fa-solid fa-key"></i> Permissions</a><a class="nav-link" href="{% url 'role_assignments' %}"><i class="fa-solid fa-user-tag"></i> Role assignments</a><a class="nav-link" href="{% url 'approvals' %}"><i class="fa-solid fa-circle-check"></i> Approvals</a><div class="nav-label mt-3">SECURITY & AUDIT</div><a class="nav-link" href="{% url 'security_dashboard' %}"><i class="fa-solid fa-shield-halved"></i> Account security</a><a class="nav-link" href="{% url 'audit_logs' %}"><i class="fa-solid fa-clock-rotate-left"></i> Audit logs</a><div class="nav-label mt-3">FINANCE</div><a class="nav-link" href="{% url 'finance_dashboard' %}"><i class="fa-solid fa-chart-line"></i> Financial overview</a><a class="nav-link" href="{% url 'expense_list' %}"><i class="fa-solid fa-receipt"></i> Expenses</a><a class="nav-link" href="{% url 'cashier' %}"><i class="fa-solid fa-cash-register"></i> Cashier shifts</a><a class="nav-link" href="{% url 'night_audit' %}"><i class="fa-solid fa-moon"></i> Night audit</a><div class="sidebar-bottom"><div class="user-mini"><div class="avatar">{{ request.user.username|slice:':1'|upper }}</div><div><strong>{{ request.user.get_full_name|default:request.user.username }}</strong><small>{{ request.user.get_role_display|default:'Team member' }}</small></div></div><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-light w-100 mt-3"><i class="fa-solid fa-arrow-right-from-bracket me-2"></i>Sign out</button></form></div></aside><main class="main-area"><header class="topbar"><div><span class="eyebrow">HOTEL OPERATIONS</span><div class="top-title">{% block page_heading %}Overview{% endblock %}</div></div><div class="top-actions"><span class="date-pill"><i class="fa-regular fa-calendar me-2"></i>{% now 'D, d M Y' %}</span><span class="avatar avatar-light">{{ request.user.username|slice:':1'|upper }}</span></div></header><section class="content">{% if messages %}{% for message in messages %}<div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show">{{ message }}<button class="btn-close" data-bs-dismiss="alert"></button></div>{% endfor %}{% endif %}{% block content %}{% endblock %}</section></main></div><script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>{% block scripts %}{% endblock %}</body></html>
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}Full Business Pro{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+  <link href="{% static 'css/app.css' %}" rel="stylesheet">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="appSidebar">
+    <div class="sidebar-brand-row">
+      <a class="brand" href="{% url 'dashboard' %}">
+        <span class="brand-mark">FB</span>
+        <span>FULL BUSINESS<strong>PRO</strong></span>
+      </a>
+      <button type="button" class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle sidebar" aria-expanded="true">
+        <i class="fa-solid fa-angles-left"></i>
+      </button>
+    </div>
+
+    <nav class="sidebar-nav" aria-label="Main navigation">
+      <section class="sidebar-group" data-group="workspace">
+        <button type="button" class="sidebar-group-toggle" aria-expanded="true">
+          <span><i class="fa-solid fa-house"></i><span>Workspace</span></span>
+          <i class="fa-solid fa-chevron-down group-chevron"></i>
+        </button>
+        <div class="sidebar-group-links">
+          <a class="nav-link" href="{% url 'dashboard' %}"><i class="fa-solid fa-chart-pie"></i><span>Overview</span></a>
+          <a class="nav-link" href="{% url 'booking_list' %}"><i class="fa-regular fa-calendar-check"></i><span>Reservations</span></a>
+          <a class="nav-link" href="{% url 'room_rack' %}"><i class="fa-solid fa-table-cells-large"></i><span>Room rack</span></a>
+          <a class="nav-link" href="{% url 'housekeeping_list' %}"><i class="fa-solid fa-broom"></i><span>Housekeeping</span></a>
+        </div>
+      </section>
+
+      <section class="sidebar-group" data-group="rooms">
+        <button type="button" class="sidebar-group-toggle" aria-expanded="true">
+          <span><i class="fa-solid fa-bed"></i><span>Room management</span></span>
+          <i class="fa-solid fa-chevron-down group-chevron"></i>
+        </button>
+        <div class="sidebar-group-links">
+          <a class="nav-link" href="{% url 'room_overview' %}"><i class="fa-solid fa-chart-column"></i><span>Room overview</span></a>
+          <a class="nav-link" href="{% url 'room_types' %}"><i class="fa-solid fa-layer-group"></i><span>Room types</span></a>
+          <a class="nav-link" href="{% url 'floors' %}"><i class="fa-solid fa-stairs"></i><span>Floors</span></a>
+          <a class="nav-link" href="{% url 'room_list' %}"><i class="fa-solid fa-bed"></i><span>All rooms</span></a>
+          <a class="nav-link" href="{% url 'bulk_room_create' %}"><i class="fa-solid fa-list-ol"></i><span>Bulk room creation</span></a>
+        </div>
+      </section>
+
+      <section class="sidebar-group" data-group="employees">
+        <button type="button" class="sidebar-group-toggle" aria-expanded="true">
+          <span><i class="fa-solid fa-users"></i><span>Employee management</span></span>
+          <i class="fa-solid fa-chevron-down group-chevron"></i>
+        </button>
+        <div class="sidebar-group-links">
+          <a class="nav-link" href="{% url 'employee_dashboard' %}"><i class="fa-solid fa-chart-pie"></i><span>Employee dashboard</span></a>
+          <a class="nav-link" href="{% url 'employees' %}"><i class="fa-solid fa-users"></i><span>All employees</span></a>
+          <a class="nav-link" href="{% url 'employee_create' %}"><i class="fa-solid fa-user-plus"></i><span>Add employee</span></a>
+          <a class="nav-link" href="{% url 'departments' %}"><i class="fa-solid fa-building"></i><span>Departments</span></a>
+          <a class="nav-link" href="{% url 'positions' %}"><i class="fa-solid fa-id-badge"></i><span>Job positions</span></a>
+          <a class="nav-link" href="{% url 'reporting_structure' %}"><i class="fa-solid fa-sitemap"></i><span>Reporting structure</span></a>
+        </div>
+      </section>
+
+      <section class="sidebar-group" data-group="access">
+        <button type="button" class="sidebar-group-toggle" aria-expanded="true">
+          <span><i class="fa-solid fa-user-shield"></i><span>Access control</span></span>
+          <i class="fa-solid fa-chevron-down group-chevron"></i>
+        </button>
+        <div class="sidebar-group-links">
+          <a class="nav-link" href="{% url 'role_list' %}"><i class="fa-solid fa-user-shield"></i><span>Roles</span></a>
+          <a class="nav-link" href="{% url 'permissions_list' %}"><i class="fa-solid fa-key"></i><span>Permissions</span></a>
+          <a class="nav-link" href="{% url 'role_assignments' %}"><i class="fa-solid fa-user-tag"></i><span>Role assignments</span></a>
+          <a class="nav-link" href="{% url 'access_policies' %}"><i class="fa-solid fa-shield"></i><span>Access policies</span></a>
+          <a class="nav-link" href="{% url 'approvals' %}"><i class="fa-solid fa-circle-check"></i><span>Approvals</span></a>
+        </div>
+      </section>
+
+      <section class="sidebar-group" data-group="security">
+        <button type="button" class="sidebar-group-toggle" aria-expanded="true">
+          <span><i class="fa-solid fa-shield-halved"></i><span>Security &amp; audit</span></span>
+          <i class="fa-solid fa-chevron-down group-chevron"></i>
+        </button>
+        <div class="sidebar-group-links">
+          <a class="nav-link" href="{% url 'security_dashboard' %}"><i class="fa-solid fa-shield-halved"></i><span>Account security</span></a>
+          <a class="nav-link" href="{% url 'audit_logs' %}"><i class="fa-solid fa-clock-rotate-left"></i><span>Audit logs</span></a>
+        </div>
+      </section>
+
+      <section class="sidebar-group" data-group="finance">
+        <button type="button" class="sidebar-group-toggle" aria-expanded="true">
+          <span><i class="fa-solid fa-chart-line"></i><span>Finance</span></span>
+          <i class="fa-solid fa-chevron-down group-chevron"></i>
+        </button>
+        <div class="sidebar-group-links">
+          <a class="nav-link" href="{% url 'finance_dashboard' %}"><i class="fa-solid fa-chart-line"></i><span>Financial overview</span></a>
+          <a class="nav-link" href="{% url 'expense_list' %}"><i class="fa-solid fa-receipt"></i><span>Expenses</span></a>
+          <a class="nav-link" href="{% url 'cashier' %}"><i class="fa-solid fa-cash-register"></i><span>Cashier shifts</span></a>
+          <a class="nav-link" href="{% url 'night_audit' %}"><i class="fa-solid fa-moon"></i><span>Night audit</span></a>
+        </div>
+      </section>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <div class="user-mini">
+        <div class="avatar">{{ request.user.username|slice:':1'|upper }}</div>
+        <div><strong>{{ request.user.get_full_name|default:request.user.username }}</strong><small>{{ request.user.get_role_display|default:'Team member' }}</small></div>
+      </div>
+      <form method="post" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <button class="btn btn-sm btn-outline-light w-100 mt-3"><i class="fa-solid fa-arrow-right-from-bracket me-2"></i><span>Sign out</span></button>
+      </form>
+    </div>
+  </aside>
+
+  <main class="main-area">
+    <header class="topbar">
+      <div><span class="eyebrow">HOTEL OPERATIONS</span><div class="top-title">{% block page_heading %}Overview{% endblock %}</div></div>
+      <div class="top-actions">
+        <span class="date-pill"><i class="fa-regular fa-calendar me-2"></i>{% now 'D, d M Y' %}</span>
+        <span class="avatar avatar-light">{{ request.user.username|slice:':1'|upper }}</span>
+      </div>
+    </header>
+    <section class="content">
+      {% if messages %}
+        {% for message in messages %}
+          <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show">{{ message }}<button class="btn-close" data-bs-dismiss="alert"></button></div>
+        {% endfor %}
+      {% endif %}
+      {% block content %}{% endblock %}
+    </section>
+  </main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{% static 'js/sidebar.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

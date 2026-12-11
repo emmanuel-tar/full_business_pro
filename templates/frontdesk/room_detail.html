@@ -1,0 +1,83 @@
+{% extends 'base/base.html' %}
+{% load static %}
+{% block extra_css %}<link href="{% static 'css/room-detail.css' %}" rel="stylesheet">{% endblock %}
+{% block title %}Room {{ room.number }} | Full Business Pro{% endblock %}
+{% block page_heading %}Room details{% endblock %}
+{% block content %}
+<div id="roomDetailPage" data-csrf="{{ csrf_token }}">
+  <div class="page-actions room-detail-page-actions">
+    <div>
+      <a href="{% url 'room_rack' %}" class="back-link"><i class="fa-solid fa-arrow-left"></i> Back to room rack</a>
+      <h1>Room {{ room.number }}</h1>
+      <p>{{ room.property.name }} · {{ room.floor.name }} · {{ room.room_type.name }}</p>
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+      <span class="status status-{{ room.status }}">{{ room.get_status_display }}</span>
+      <span class="status status-{{ room.housekeeping_status }}">{{ room.get_housekeeping_status_display }}</span>
+      <span class="status status-{{ room.maintenance_status }}">{{ room.get_maintenance_status_display }}</span>
+    </div>
+  </div>
+
+  <div class="room-detail-hero panel">
+    <div class="room-detail-hero-image">
+      {% if room.image %}
+        <img src="{{ room.image.url }}" alt="Room {{ room.number }}">
+      {% else %}
+        <div class="image-placeholder"><i class="fa-solid fa-bed"></i></div>
+      {% endif %}
+      <span class="room-detail-hero-number">{{ room.number }}</span>
+    </div>
+    <div class="room-detail-hero-content">
+      <span class="eyebrow">{{ room.room_type.name }}</span>
+      <h2>{{ room.name|default:'Room '|add:room.number }}</h2>
+      <p>{{ room.description|default:room.room_type.description|default:'No room description provided.' }}</p>
+      <div class="room-detail-hero-metrics">
+        <div><span>Nightly rate</span><strong>{{ room.effective_currency }} {{ room.effective_rate|floatformat:2 }}</strong></div>
+        <div><span>Occupancy</span><strong>{{ room.effective_max_occupancy }} guests</strong></div>
+        <div><span>Floor</span><strong>{{ room.floor.name }}</strong></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="room-detail-page-grid">
+    <div class="room-detail-main">
+      {% include 'frontdesk/_room_detail.html' %}
+    </div>
+    <aside class="room-detail-side">
+      <div class="panel">
+        <div class="panel-heading">
+          <div><h5>Room summary</h5><p>Operational snapshot</p></div>
+        </div>
+        <div class="room-summary-list">
+          <div><span>Property</span><strong>{{ room.property.name }}</strong></div>
+          <div><span>Category</span><strong>{{ room.room_type.name }}</strong></div>
+          <div><span>Floor</span><strong>{{ room.floor.name }}</strong></div>
+          <div><span>Room size</span><strong>{% if room.effective_room_size %}{{ room.effective_room_size }} m²{% else %}Not set{% endif %}</strong></div>
+          <div><span>Smoking policy</span><strong>{{ room.effective_smoking_policy }}</strong></div>
+          <div><span>Active status</span><strong>{% if room.is_active %}Active{% else %}Inactive{% endif %}</strong></div>
+        </div>
+      </div>
+      {% if current_booking %}
+        <div class="panel mt-3">
+          <div class="panel-heading"><div><h5>Stay timeline</h5><p>{{ current_booking.reference }}</p></div></div>
+          <div class="stay-timeline">
+            <div class="complete"><i class="fa-solid fa-check"></i><span><strong>Checked in</strong>{{ current_booking.check_in|date:'d M Y' }}</span></div>
+            <div><i class="fa-solid fa-bed"></i><span><strong>Current stay</strong>{{ current_booking.adults }} adult{{ current_booking.adults|pluralize }}</span></div>
+            <div><i class="fa-regular fa-calendar"></i><span><strong>Expected checkout</strong>{{ current_booking.check_out|date:'d M Y' }}</span></div>
+          </div>
+        </div>
+      {% endif %}
+    </aside>
+  </div>
+
+  <div class="toast-container position-fixed bottom-0 end-0 p-3">
+    <div id="roomDetailToast" class="toast" role="alert">
+      <div class="toast-header"><strong class="me-auto">Room details</strong><button type="button" class="btn-close" data-bs-dismiss="toast"></button></div>
+      <div class="toast-body"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'js/room-detail.js' %}"></script>
+{% endblock %}

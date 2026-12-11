@@ -5,6 +5,8 @@ from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
+from django.contrib.auth.views import LogoutView
+from django.contrib.auth.views import PasswordChangeView
 from django.contrib.sessions.models import Session
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
@@ -20,6 +22,7 @@ from apps.properties.models import Property
 from .forms import (
     ApprovalDecisionForm,
     ApprovalRequestForm,
+    AccessPolicyForm,
     DepartmentForm,
     EmployeeCreateForm,
     EmployeeDocumentForm,
@@ -30,6 +33,7 @@ from .forms import (
 )
 from .models import (
     ApprovalRequest,
+    AccessPolicy,
     AuditLog,
     Department,
     Employee,
@@ -127,6 +131,36 @@ class CustomLoginView(LoginView):
         return response
 
 
+class CustomLogoutView(LogoutView):
+    def dispatch(self, request, *args, **kwargs):
+        session_key = request.session.session_key
+        user = request.user if request.user.is_authenticated else None
+        response = super().dispatch(request, *args, **kwargs)
+        if session_key:
+            UserSession.objects.filter(session_key=session_key).update(
+                terminated_at=timezone.now()
+            )
+        if user:
+            record_audit(user, 'Logout', 'security', request=request)
+        return response
+
+
+class CustomPasswordChangeView(PasswordChangeView):
+    template_name = 'accounts/password_change.html'
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        self.request.user.must_change_password = False
+        self.request.user.save(update_fields=['must_change_password'])
+        record_audit(
+            self.request.user,
+            'Password changed',
+            'security',
+            request=self.request,
+        )
+        return response
+
+
 @login_required
 def employee_dashboard(request):
     require_permission(request.user, 'employees.view')
@@ -199,6 +233,8 @@ def employee_create(request):
     form = EmployeeCreateForm(request.POST or None, request.FILES or None)
     if request.method == 'POST' and form.is_valid():
         data = form.cleaned_data
+        if data['property'].pk not in authorized_property_ids(request.user):
+            raise PermissionDenied
         user = User.objects.create(
             username=data['username'],
             first_name=data['first_name'],
@@ -323,6 +359,8 @@ def employee_update(request, pk):
     }
     form = EmployeeEditForm(request.POST or None, request.FILES or None, instance=employee)
     if request.method == 'POST' and form.is_valid():
+        if form.cleaned_data['property'].pk not in authorized_property_ids(request.user):
+            raise PermissionDenied
         employee = form.save()
         record_audit(
             request.user,
@@ -431,7 +469,7 @@ def departments(request):
         property_id__in=authorized_property_ids(request.user)
     ).select_related('property', 'manager__user').annotate(
         employee_count=Count('employees')
-    )
+    ).order_by('property__name', 'name')
     return render(
         request,
         'accounts/departments.html',
@@ -444,6 +482,8 @@ def department_create(request):
     require_permission(request.user, 'employees.manage_departments')
     form = DepartmentForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():
+        if form.cleaned_data['property'].pk not in authorized_property_ids(request.user):
+            raise PermissionDenied
         department = form.save()
         record_audit(
             request.user,
@@ -467,6 +507,8 @@ def department_update(request, pk):
     )
     form = DepartmentForm(request.POST or None, instance=department)
     if request.method == 'POST' and form.is_valid():
+        if form.cleaned_data['property'].pk not in authorized_property_ids(request.user):
+            raise PermissionDenied
         form.save()
         record_audit(
             request.user,
@@ -495,6 +537,8 @@ def position_create(request):
     require_permission(request.user, 'employees.manage_positions')
     form = JobPositionForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():
+        if form.cleaned_data['department'].property_id not in authorized_property_ids(request.user):
+            raise PermissionDenied
         position = form.save()
         record_audit(
             request.user,
@@ -530,7 +574,7 @@ def role_list(request):
     require_permission(request.user, 'system.manage_roles')
     roles = Role.objects.filter(
         Q(property_id__in=authorized_property_ids(request.user)) | Q(property__isnull=True)
-    ).annotate(employee_count=Count('users')).select_related('property')
+    ).annotate(employee_count=Count('users')).select_related('property').order_by('name')
     return render(request, 'accounts/roles.html', {'roles': _paginate(request, roles)})
 
 
@@ -540,6 +584,10 @@ def role_create(request):
     form = RoleForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():
         role = form.save(commit=False)
+        if role.property_id and role.property_id not in authorized_property_ids(request.user):
+            raise PermissionDenied
+        if role.property_id is None and not request.user.is_superuser:
+            raise PermissionDenied
         role.created_by = request.user
         role.save()
         form.save_m2m()
@@ -554,7 +602,14 @@ def role_create(request):
         )
         messages.success(request, 'Role created.')
         return redirect('role_list')
-    return render(request, 'accounts/role_form.html', {'form': form, 'title': 'Create role'})
+    permission_groups = {}
+    for permission in Permission.objects.all().order_by('module', 'name'):
+        permission_groups.setdefault(permission.get_module_display(), []).append(permission)
+    return render(
+        request,
+        'accounts/role_form.html',
+        {'form': form, 'title': 'Create role', 'permission_groups': permission_groups},
+    )
 
 
 @login_required
@@ -566,6 +621,10 @@ def role_update(request, pk):
     previous = list(role.permissions.values_list('code', flat=True))
     form = RoleForm(request.POST or None, instance=role)
     if request.method == 'POST' and form.is_valid():
+        if form.cleaned_data['property'] and form.cleaned_data['property'].pk not in authorized_property_ids(request.user):
+            raise PermissionDenied
+        if form.cleaned_data['property'] is None and not request.user.is_superuser:
+            raise PermissionDenied
         role = form.save()
         record_audit(
             request.user,
@@ -579,7 +638,14 @@ def role_update(request, pk):
         )
         messages.success(request, 'Role updated.')
         return redirect('role_list')
-    return render(request, 'accounts/role_form.html', {'form': form, 'title': f'Edit {role.name}', 'role': role})
+    permission_groups = {}
+    for permission in Permission.objects.all().order_by('module', 'name'):
+        permission_groups.setdefault(permission.get_module_display(), []).append(permission)
+    return render(
+        request,
+        'accounts/role_form.html',
+        {'form': form, 'title': f'Edit {role.name}', 'role': role, 'permission_groups': permission_groups},
+    )
 
 
 @login_required
@@ -649,7 +715,11 @@ def role_assignments(request):
     )
     if request.method == 'POST':
         employee = get_object_or_404(employees, pk=request.POST.get('employee'))
-        roles = Role.objects.filter(pk__in=request.POST.getlist('roles'))
+        roles = Role.objects.filter(
+            pk__in=request.POST.getlist('roles')
+        ).filter(
+            Q(property_id__in=authorized_property_ids(request.user)) | Q(property__isnull=True)
+        )
         assign_roles(request.user, employee, roles, request=request)
         messages.success(request, 'Roles updated.')
         return redirect('role_assignments')
@@ -677,6 +747,36 @@ def security_dashboard(request):
             )[:100],
             'failed_attempts': LoginAttempt.objects.filter(successful=False)[:100],
         },
+    )
+
+
+@login_required
+def access_policies(request):
+    require_permission(request.user, 'system.manage_roles')
+    policies = AccessPolicy.objects.filter(
+        property_id__in=authorized_property_ids(request.user)
+    ).select_related('property', 'role').order_by('property__name', 'name')
+    form = AccessPolicyForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        policy = form.save(commit=False)
+        if policy.property_id not in authorized_property_ids(request.user):
+            raise PermissionDenied
+        policy.save()
+        form.save_m2m()
+        record_audit(
+            request.user,
+            'Access policy created',
+            'employees',
+            affected_model='AccessPolicy',
+            affected_id=policy.pk,
+            request=request,
+        )
+        messages.success(request, 'Access policy created.')
+        return redirect('access_policies')
+    return render(
+        request,
+        'accounts/access_policies.html',
+        {'policies': policies, 'form': form},
     )
 
 

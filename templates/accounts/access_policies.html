@@ -1,0 +1,7 @@
+{% extends 'base/base.html' %}
+{% block title %}Access policies | Full Business Pro{% endblock %}
+{% block page_heading %}Access policies{% endblock %}
+{% block content %}
+<div class="page-actions"><div><h1>Access policies</h1><p>Configure property and department scope for roles.</p></div></div>
+<div class="row g-3"><div class="col-lg-7"><div class="panel"><h5>Configured policies</h5><div class="table-responsive"><table class="table"><thead><tr><th>POLICY</th><th>ROLE</th><th>PROPERTY</th><th>SCOPE</th><th>STATUS</th></tr></thead><tbody>{% for policy in policies %}<tr><td>{{ policy.name }}</td><td>{{ policy.role.name }}</td><td>{{ policy.property.name }}</td><td>{{ policy.get_scope_display }}</td><td>{% if policy.is_active %}Active{% else %}Inactive{% endif %}</td></tr>{% empty %}<tr><td colspan="5" class="text-center text-muted py-4">No access policies configured.</td></tr>{% endfor %}</tbody></table></div></div></div><div class="col-lg-5"><div class="panel"><h5>Create policy</h5><form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn btn-primary">Save policy</button></form></div></div></div>
+{% endblock %}

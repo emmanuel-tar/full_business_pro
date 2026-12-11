@@ -1,7 +1,5 @@
 from django.contrib.auth.views import (
-    LogoutView,
     PasswordChangeDoneView,
-    PasswordChangeView,
     PasswordResetCompleteView,
     PasswordResetConfirmView,
     PasswordResetDoneView,
@@ -10,8 +8,11 @@ from django.contrib.auth.views import (
 from django.urls import path
 
 from .views import (
+    CustomLogoutView,
+    CustomPasswordChangeView,
     CustomLoginView,
     approval_decision,
+    access_policies,
     approvals,
     audit_logs,
     department_create,
@@ -44,8 +45,8 @@ from .views import (
 
 urlpatterns = [
     path('login/', CustomLoginView.as_view(), name='login'),
-    path('logout/', LogoutView.as_view(), name='logout'),
-    path('password/change/', PasswordChangeView.as_view(template_name='accounts/password_change.html'), name='password_change'),
+    path('logout/', CustomLogoutView.as_view(), name='logout'),
+    path('password/change/', CustomPasswordChangeView.as_view(), name='password_change'),
     path('password/change/done/', PasswordChangeDoneView.as_view(template_name='accounts/password_change_done.html'), name='password_change_done'),
     path('password/reset/', PasswordResetView.as_view(template_name='accounts/password_reset.html'), name='password_reset'),
     path('password/reset/done/', PasswordResetDoneView.as_view(template_name='accounts/password_reset_done.html'), name='password_reset_done'),
@@ -74,6 +75,7 @@ urlpatterns = [
     path('roles/<int:pk>/toggle/', role_toggle, name='role_toggle'),
     path('permissions/', permissions_list, name='permissions_list'),
     path('role-assignments/', role_assignments, name='role_assignments'),
+    path('access-policies/', access_policies, name='access_policies'),
     path('security/', security_dashboard, name='security_dashboard'),
     path('security/sessions/<int:pk>/terminate/', terminate_user_session, name='terminate_user_session'),
     path('audit/', audit_logs, name='audit_logs'),

@@ -107,7 +107,7 @@
               {% with booking=current_bookings|get_item:room.id %}
                 <button type="button"
                   class="room-card room-{{ room.status }} housekeeping-{{ room.housekeeping_status }}"
-                  data-room-detail="{% url 'room_detail' room.pk %}">
+                  data-room-detail="{% url 'rack_room_detail' room.pk %}">
                   <span class="room-card-top">
                     <span>
                       <span class="room-number">{{ room.number }}</span>

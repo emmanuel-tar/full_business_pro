@@ -5,6 +5,7 @@ from django.contrib.auth.password_validation import validate_password
 from apps.properties.models import Property
 
 from .models import (
+    AccessPolicy,
     ApprovalRequest,
     Department,
     Employee,
@@ -209,6 +210,13 @@ class ApprovalRequestForm(BootstrapFormMixin, forms.ModelForm):
     class Meta:
         model = ApprovalRequest
         fields = ['request_type', 'property', 'details']
+
+
+class AccessPolicyForm(BootstrapFormMixin, forms.ModelForm):
+    class Meta:
+        model = AccessPolicy
+        fields = ['name', 'property', 'role', 'scope', 'allowed_departments', 'is_active']
+        widgets = {'allowed_departments': forms.CheckboxSelectMultiple}
 
 
 class ApprovalDecisionForm(BootstrapFormMixin, forms.Form):

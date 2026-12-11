@@ -186,11 +186,20 @@ class RoomRackTestCase(TestCase):
             timezone.localdate() + timedelta(days=2),
             status='checked_in',
         )
-        response = self.client.get(reverse('room_detail', args=[self.occupied_room.pk]))
+        response = self.client.get(reverse('rack_room_detail', args=[self.occupied_room.pk]))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, self.occupied_room.number)
         self.assertContains(response, booking.guest.first_name)
         self.assertContains(response, booking.reference)
+        self.assertTemplateUsed(response, 'frontdesk/room_detail.html')
+
+    def test_room_details_partial_is_available_for_rack_drawer(self):
+        response = self.client.get(
+            reverse('rack_room_detail', args=[self.occupied_room.pk]),
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, 'frontdesk/_room_detail.html')
 
     def test_unauthorized_employee_cannot_modify_room(self):
         self.client.force_login(self.staff)
