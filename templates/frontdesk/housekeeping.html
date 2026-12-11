@@ -1,0 +1,61 @@
+{% extends 'base/base.html' %}
+{% block page_heading %}Housekeeping{% endblock %}
+{% block content %}
+<div class="page-actions">
+  <div><h1>Housekeeping</h1><p>Track room cleaning, assignment and inspection.</p></div>
+  <a href="{% url 'room_rack' %}" class="btn btn-outline-secondary">Room rack</a>
+</div>
+<div class="panel">
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead><tr><th>ROOM</th><th>GUEST / BOOKING</th><th>ASSIGNED TO</th><th>STATUS</th><th>OPERATIONS</th></tr></thead>
+      <tbody>
+        {% for task in tasks %}
+          <tr>
+            <td class="fw-semibold">{{ task.room.number }}</td>
+            <td>{% if task.booking %}{{ task.booking.guest }}{% else %}—{% endif %}</td>
+            <td>{{ task.assigned_to|default:'Unassigned' }}</td>
+            <td><span class="status status-{{ task.status }}">{{ task.get_status_display }}</span></td>
+            <td>
+              {% if can_manage_housekeeping %}
+                {% if task.status == 'pending' %}
+                  <form method="post" action="{% url 'housekeeping_action' task.pk 'accept' %}">
+                    {% csrf_token %}<button class="btn btn-sm btn-primary">Accept task</button>
+                  </form>
+                {% elif task.status == 'assigned' and task.assigned_to_id == request.user.pk or task.status == 'assigned' and can_inspect_room %}
+                  <form method="post" action="{% url 'housekeeping_action' task.pk 'start' %}">
+                    {% csrf_token %}<button class="btn btn-sm btn-primary">Start cleaning</button>
+                  </form>
+                {% elif task.status == 'in_progress' and task.assigned_to_id == request.user.pk or task.status == 'in_progress' and can_inspect_room %}
+                  <form method="post" action="{% url 'housekeeping_action' task.pk 'complete' %}">
+                    {% csrf_token %}<button class="btn btn-sm btn-primary">Complete cleaning</button>
+                  </form>
+                {% elif task.status == 'completed' and can_inspect_room %}
+                  <form method="post" action="{% url 'housekeeping_action' task.pk 'inspect' %}">
+                    {% csrf_token %}<button class="btn btn-sm btn-success">Inspect and release</button>
+                  </form>
+                {% endif %}
+              {% endif %}
+              {% if can_inspect_room and task.status == 'pending' %}
+                <form method="post" action="{% url 'housekeeping_update' task.pk %}" class="d-flex gap-2 mt-2">
+                  {% csrf_token %}
+                  <input type="hidden" name="status" value="assigned">
+                  <select name="assigned_to" class="form-select form-select-sm" required>
+                    <option value="">Assign staff</option>
+                    {% for staff in housekeeping_staff %}
+                      <option value="{{ staff.pk }}">{{ staff.get_full_name|default:staff.username }}</option>
+                    {% endfor %}
+                  </select>
+                  <button class="btn btn-sm btn-outline-primary">Assign</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="text-center text-muted py-4">No housekeeping tasks yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

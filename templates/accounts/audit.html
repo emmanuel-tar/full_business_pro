@@ -1,0 +1,9 @@
+{% extends 'base/base.html' %}
+{% block title %}Audit logs | Full Business Pro{% endblock %}
+{% block page_heading %}Security logs{% endblock %}
+{% block content %}
+<div class="page-actions"><div><h1>Audit & activity</h1><p>Immutable employee and security events.</p></div></div>
+<form method="get" class="panel config-filter mb-4"><div class="row g-2 align-items-end"><div class="col-md-4"><label class="form-label">Search</label><input name="q" value="{{ request.GET.q }}" class="form-control" placeholder="Action or notes"></div><div class="col-md-3"><label class="form-label">Module</label><select name="module" class="form-select"><option value="">All modules</option>{% for module in modules %}<option value="{{ module }}" {% if request.GET.module == module %}selected{% endif %}>{{ module }}</option>{% endfor %}</select></div><div class="col-md-2"><button class="btn btn-primary">Filter</button></div></div></form>
+<div class="panel"><div class="table-responsive"><table class="table"><thead><tr><th>TIME</th><th>ACTOR</th><th>ACTION</th><th>MODULE</th><th>RECORD</th><th>IP ADDRESS</th></tr></thead><tbody>{% for log in logs %}<tr><td>{{ log.created_at|date:'d M Y H:i' }}</td><td>{{ log.actor.get_full_name|default:log.actor.username }}</td><td><strong>{{ log.action }}</strong>{% if log.notes %}<small class="d-block text-muted">{{ log.notes }}</small>{% endif %}</td><td>{{ log.module }}</td><td>{{ log.affected_model|default:'—' }} {{ log.affected_id|default:'' }}</td><td>{{ log.ip_address|default:'—' }}</td></tr>{% empty %}<tr><td colspan="6" class="text-center text-muted py-5">No audit events found.</td></tr>{% endfor %}</tbody></table></div></div>
+{% include 'rooms/_pagination.html' with page=logs %}
+{% endblock %}

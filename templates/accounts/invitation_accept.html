@@ -1,0 +1,5 @@
+{% extends 'base/base.html' %}
+{% block title %}Activate account | Full Business Pro{% endblock %}
+{% block content %}
+<div class="login-page"><div class="login-card"><h2>Activate your account</h2><p class="text-muted">Create a secure password for {{ invitation.employee.user.get_full_name|default:invitation.employee.user.username }}.</p><form method="post">{% csrf_token %}<div class="mb-3"><label class="form-label">New password</label><input type="password" name="password" class="form-control" minlength="8" required></div><div class="mb-3"><label class="form-label">Confirm password</label><input type="password" name="confirmation" class="form-control" minlength="8" required></div><button class="btn btn-primary w-100">Activate account</button></form></div></div>
+{% endblock %}

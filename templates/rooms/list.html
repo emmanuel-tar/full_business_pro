@@ -1,0 +1,21 @@
+{% extends 'base/base.html' %}
+{% block title %}All rooms | Full Business Pro{% endblock %}
+{% block page_heading %}All rooms{% endblock %}
+{% block content %}
+<div class="page-actions"><div><h1>All rooms</h1><p>Manage room configuration and operational status.</p></div>{% if can_manage %}<div class="d-flex gap-2"><a href="{% url 'room_create' %}" class="btn btn-primary"><i class="fa-solid fa-plus me-2"></i>Add room</a><a href="{% url 'bulk_room_create' %}" class="btn btn-outline-primary">Bulk create</a></div>{% endif %}</div>
+<form method="get" class="panel config-filter mb-4"><div class="row g-2 align-items-end">
+  <div class="col-md-3"><label class="form-label">Search</label><input name="q" value="{{ filters.q }}" class="form-control" placeholder="Room number or name"></div>
+  <div class="col-md-2"><label class="form-label">Property</label><select name="property" class="form-select"><option value="">All</option>{% for property in properties %}<option value="{{ property.pk }}" {% if filters.property == property.pk|stringformat:'s' %}selected{% endif %}>{{ property.name }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><label class="form-label">Room type</label><select name="room_type" class="form-select"><option value="">All</option>{% for room_type in room_types %}<option value="{{ room_type.pk }}" {% if filters.room_type == room_type.pk|stringformat:'s' %}selected{% endif %}>{{ room_type.name }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><label class="form-label">Floor</label><select name="floor" class="form-select"><option value="">All</option>{% for floor in floors %}<option value="{{ floor.pk }}" {% if filters.floor == floor.pk|stringformat:'s' %}selected{% endif %}>{{ floor.name }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><label class="form-label">Occupancy</label><select name="occupancy" class="form-select"><option value="">All</option>{% for value,label in occupancy_choices %}<option value="{{ value }}" {% if filters.occupancy == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><label class="form-label">Housekeeping</label><select name="housekeeping" class="form-select"><option value="">All</option>{% for value,label in housekeeping_choices %}<option value="{{ value }}" {% if filters.housekeeping == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><label class="form-label">Maintenance</label><select name="maintenance" class="form-select"><option value="">All</option>{% for value,label in maintenance_choices %}<option value="{{ value }}" {% if filters.maintenance == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+  <div class="col-md-2 d-flex gap-2"><button class="btn btn-primary flex-grow-1">Apply</button><a href="{% url 'room_list' %}" class="btn btn-outline-secondary"><i class="fa-solid fa-xmark"></i></a></div>
+</div></form>
+<div class="panel"><div class="table-responsive"><table class="table align-middle"><thead><tr><th>ROOM</th><th>PROPERTY / FLOOR</th><th>TYPE</th><th>RATE</th><th>OCCUPANCY</th><th>HOUSEKEEPING</th><th>MAINTENANCE</th><th>STATUS</th><th></th></tr></thead><tbody>
+{% for room in rooms %}<tr><td><strong>{{ room.number }}</strong>{% if room.name %}<small class="d-block text-muted">{{ room.name }}</small>{% endif %}</td><td>{{ room.property.name }}<small class="d-block text-muted">{{ room.floor.name }}</small></td><td>{{ room.room_type.name }}</td><td>{{ room.effective_currency }} {{ room.effective_rate|floatformat:2 }}</td><td><span class="status status-{{ room.status }}">{{ room.get_status_display }}</span></td><td>{{ room.get_housekeeping_status_display }}</td><td>{{ room.get_maintenance_status_display }}</td><td>{% if room.is_active %}<span class="status status-available">Active</span>{% else %}<span class="status status-cancelled">Inactive</span>{% endif %}</td><td><a href="{% url 'room_detail' room.pk %}" class="btn btn-sm btn-outline-primary">View</a></td></tr>
+{% empty %}<tr><td colspan="9" class="text-center text-muted py-5">No rooms match your filters.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% include 'rooms/_pagination.html' with page=rooms %}
+{% endblock %}

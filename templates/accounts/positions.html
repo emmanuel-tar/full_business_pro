@@ -1,0 +1,8 @@
+{% extends 'base/base.html' %}
+{% block title %}Job positions | Full Business Pro{% endblock %}
+{% block page_heading %}Job positions{% endblock %}
+{% block content %}
+<div class="page-actions"><div><h1>Job positions</h1><p>Manage position templates independently from security roles.</p></div><a href="{% url 'position_create' %}" class="btn btn-primary"><i class="fa-solid fa-plus me-2"></i>Add position</a></div>
+<div class="panel"><div class="table-responsive"><table class="table"><thead><tr><th>POSITION</th><th>DEPARTMENT</th><th>PROPERTY</th><th>STATUS</th></tr></thead><tbody>{% for position in positions %}<tr><td><strong>{{ position.name }}</strong><small class="d-block text-muted">{{ position.code }}</small></td><td>{{ position.department.name }}</td><td>{{ position.department.property.name }}</td><td>{% if position.is_active %}Active{% else %}Inactive{% endif %}</td></tr>{% empty %}<tr><td colspan="4" class="text-center text-muted py-5">No positions configured.</td></tr>{% endfor %}</tbody></table></div></div>
+{% include 'rooms/_pagination.html' with page=positions %}
+{% endblock %}

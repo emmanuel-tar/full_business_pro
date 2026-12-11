@@ -1,0 +1,7 @@
+{% extends 'base/base.html' %}
+{% block title %}Permissions | Full Business Pro{% endblock %}
+{% block page_heading %}Permissions{% endblock %}
+{% block content %}
+<div class="page-actions"><div><h1>Permission catalog</h1><p>Granular actions grouped by application module.</p></div></div>
+<div class="row g-3">{% for module, permissions in permission_groups.items %}<div class="col-lg-6"><div class="panel"><h5>{{ module }}</h5>{% for permission in permissions %}<div class="permission-row"><span><strong>{{ permission.name }}</strong><small>{{ permission.code }}</small></span></div>{% endfor %}</div></div>{% endfor %}</div>
+{% endblock %}

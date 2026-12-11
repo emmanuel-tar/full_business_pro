@@ -1,0 +1,150 @@
+{% load frontdesk_tags %}
+<div class="room-detail-header">
+  <div>
+    <span class="room-detail-number">{{ room.number }}</span>
+    <span class="room-detail-category">{{ room.room_type.name }}</span>
+  </div>
+  <div class="d-flex gap-2">
+    <span class="status status-{{ room.status }}">{{ room.get_status_display }}</span>
+    <span class="status status-{{ room.housekeeping_status }}">{{ room.get_housekeeping_status_display }}</span>
+  </div>
+</div>
+
+<div class="detail-section">
+  <h6>Room details</h6>
+  <dl class="detail-grid">
+    <div><dt>Floor</dt><dd>{{ room.floor|default:'Unassigned' }}</dd></div>
+    <div><dt>Rate / night</dt><dd>{{ room.effective_currency }} {{ room.effective_rate|floatformat:2 }}</dd></div>
+    <div><dt>Maximum occupancy</dt><dd>{{ room.effective_max_occupancy }}</dd></div>
+    <div><dt>Category</dt><dd>{{ room.room_type.name }}</dd></div>
+  </dl>
+  <p class="detail-copy">{{ room.room_type.description|default:'No room description provided.' }}</p>
+  <p class="detail-copy"><strong>Amenities:</strong>
+    {% for amenity in room.amenities.all %}{{ amenity.name }}{% if not forloop.last %}, {% endif %}{% empty %}No amenities recorded.{% endfor %}
+  </p>
+</div>
+
+<div class="detail-section">
+  <h6>Current guest</h6>
+  {% if current_booking %}
+    <dl class="detail-grid">
+      <div><dt>Guest</dt><dd>{{ current_booking.guest }}</dd></div>
+      <div><dt>Phone</dt><dd>{{ current_booking.guest.phone|default:'—' }}</dd></div>
+      <div><dt>Email</dt><dd>{{ current_booking.guest.email|default:'—' }}</dd></div>
+      <div><dt>Reference</dt><dd>{{ current_booking.reference }}</dd></div>
+      <div><dt>Check-in</dt><dd>{{ current_booking.check_in|date:'d M Y' }}</dd></div>
+      <div><dt>Checkout</dt><dd>{{ current_booking.check_out|date:'d M Y' }}</dd></div>
+      <div><dt>Occupants</dt><dd>{{ current_booking.adults }} adult{{ current_booking.adults|pluralize }}{% if current_booking.children %}, {{ current_booking.children }} child{{ current_booking.children|pluralize }}{% endif %}</dd></div>
+    </dl>
+  {% else %}
+    <p class="text-muted small mb-0">No guest is currently checked into this room.</p>
+  {% endif %}
+</div>
+
+{% if next_booking %}
+  <div class="detail-section">
+    <h6>Next reservation</h6>
+    <p class="mb-1"><strong>{{ next_booking.guest }}</strong> · {{ next_booking.reference }}</p>
+    <p class="text-muted small mb-0">{{ next_booking.check_in|date:'d M Y' }} – {{ next_booking.check_out|date:'d M Y' }}</p>
+  </div>
+{% endif %}
+
+<div class="detail-section">
+  <h6>Room operations</h6>
+  <div class="detail-actions">
+    {% if can_manage_reservations %}
+      {% if current_booking %}
+        <form method="post" action="{% url 'check_out' current_booking.pk %}">
+          {% csrf_token %}
+          <button class="btn btn-outline-primary" data-confirm="Check out this guest?">Check out</button>
+        </form>
+        <a class="btn btn-outline-secondary" href="{% url 'room_transfer' current_booking.pk %}">Change room</a>
+        <button class="btn btn-outline-secondary" type="button" data-toggle-extension>Extend stay</button>
+        <a class="btn btn-outline-secondary" href="{% url 'guest_folio' current_booking.pk %}">View guest folio</a>
+      {% elif next_booking and next_booking.status == 'confirmed' %}
+        <form method="post" action="{% url 'check_in' next_booking.pk %}">
+          {% csrf_token %}
+          <button class="btn btn-primary">Check in</button>
+        </form>
+      {% endif %}
+      {% if room.status != 'occupied' and room.status != 'out_of_order' %}
+        <a class="btn btn-outline-primary" href="{% url 'booking_create' %}?room={{ room.pk }}">Create reservation</a>
+      {% endif %}
+    {% endif %}
+    {% if can_manage_housekeeping %}
+      {% if room.status != 'occupied' %}
+        <button class="btn btn-outline-secondary" data-ajax-action="{% url 'mark_room_dirty' room.pk %}" data-confirm="Mark this room dirty?">Mark room dirty</button>
+      {% endif %}
+      <a class="btn btn-outline-secondary" href="{% url 'housekeeping_list' %}">Assign housekeeping</a>
+    {% endif %}
+    {% if can_manage_maintenance %}
+      <button class="btn btn-outline-secondary" type="button" data-toggle-maintenance>Report maintenance issue</button>
+      {% if room.status != 'out_of_order' %}
+        {% for issue in maintenance_issues %}
+          {% if issue.status != 'resolved' and issue.status != 'cancelled' %}
+            <button class="btn btn-outline-danger" data-ajax-action="{% url 'mark_out_of_order' room.pk %}" data-form-field="issue" data-form-value="{{ issue.pk }}" data-confirm="Mark this room out of order?">Mark out of order</button>
+          {% endif %}
+        {% endfor %}
+      {% else %}
+        {% for issue in maintenance_issues %}
+          {% if issue.status == 'resolved' or issue.status == 'cancelled' %}
+            <button class="btn btn-outline-success" data-ajax-action="{% url 'restore_room' room.pk %}" data-form-field="issue" data-form-value="{{ issue.pk }}">Restore room</button>
+          {% endif %}
+        {% endfor %}
+      {% endif %}
+    {% endif %}
+  </div>
+
+  {% if current_booking %}
+    <form class="operation-form d-none" data-extension-form action="{% url 'extend_stay' current_booking.pk %}">
+      {% csrf_token %}
+      <input type="hidden" name="booking" value="{{ current_booking.pk }}">
+      {{ extension_form.check_out.label_tag }}
+      {{ extension_form.check_out }}
+      <button class="btn btn-primary mt-2">Save extension</button>
+    </form>
+  {% endif %}
+
+  {% if can_manage_maintenance %}
+    <form class="operation-form d-none" data-maintenance-form action="{% url 'maintenance_issue_create' room.pk %}">
+      {% csrf_token %}
+      {{ maintenance_form.as_p }}
+      <button class="btn btn-primary">Submit issue</button>
+    </form>
+  {% endif %}
+</div>
+
+<div class="detail-section">
+  <h6>Maintenance</h6>
+  {% for issue in maintenance_issues %}
+    <div class="history-item">
+      <strong>{{ issue.title }}</strong>
+      <span>{{ issue.get_status_display }} · {{ issue.reported_at|date:'d M Y H:i' }}</span>
+      <p>{{ issue.description }}</p>
+      {% if can_manage_maintenance %}
+        <form class="operation-form" action="{% url 'maintenance_issue_update' room.pk issue.pk %}" data-maintenance-update-form>
+          {% csrf_token %}
+          {% with update_form=maintenance_updates|get_item:issue.pk %}
+            {{ update_form.as_p }}
+          {% endwith %}
+          <button class="btn btn-sm btn-primary">Update issue</button>
+        </form>
+      {% endif %}
+    </div>
+  {% empty %}
+    <p class="text-muted small mb-0">No maintenance issues recorded.</p>
+  {% endfor %}
+</div>
+
+<div class="detail-section">
+  <h6>Room history</h6>
+  {% for event in history %}
+    <div class="history-item">
+      <strong>{{ event.action }}</strong>
+      <span>{{ event.changed_by.get_full_name|default:event.changed_by.username }} · {{ event.created_at|date:'d M Y H:i' }}</span>
+      {% if event.reason %}<p>{{ event.reason }}</p>{% endif %}
+    </div>
+  {% empty %}
+    <p class="text-muted small mb-0">No room history recorded.</p>
+  {% endfor %}
+</div>

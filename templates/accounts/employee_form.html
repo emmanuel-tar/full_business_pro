@@ -1,0 +1,7 @@
+{% extends 'base/base.html' %}
+{% block title %}{{ title }} | Full Business Pro{% endblock %}
+{% block page_heading %}Employee profile{% endblock %}
+{% block content %}
+<div class="page-actions"><div><h1>{{ title }}</h1><p>Secure employee and system account details.</p></div></div>
+<form method="post" enctype="multipart/form-data" novalidate><div class="panel config-form-panel">{% csrf_token %}{% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}<div class="row g-3">{% for field in form %}<div class="col-md-{% if field.name in 'address roles' %}12{% else %}6{% endif %}"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small class="text-muted">{{ field.help_text }}</small>{% endif %}{% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>{% endfor %}</div><div class="d-flex gap-2 mt-4"><button class="btn btn-primary">Save employee</button><a href="{% url 'employees' %}" class="btn btn-light">Cancel</a></div></div></form>
+{% endblock %}

@@ -1,0 +1,8 @@
+{% extends 'base/base.html' %}
+{% block title %}Departments | Full Business Pro{% endblock %}
+{% block page_heading %}Departments{% endblock %}
+{% block content %}
+<div class="page-actions"><div><h1>Departments</h1><p>Configure organizational units and department managers.</p></div><a href="{% url 'department_create' %}" class="btn btn-primary"><i class="fa-solid fa-plus me-2"></i>Add department</a></div>
+<div class="panel"><div class="table-responsive"><table class="table"><thead><tr><th>DEPARTMENT</th><th>PROPERTY</th><th>MANAGER</th><th>EMPLOYEES</th><th>STATUS</th><th></th></tr></thead><tbody>{% for department in departments %}<tr><td><strong>{{ department.name }}</strong><small class="d-block text-muted">{{ department.code }}</small></td><td>{{ department.property.name }}</td><td>{{ department.manager.user.get_full_name|default:'Unassigned' }}</td><td>{{ department.employee_count }}</td><td>{% if department.is_active %}Active{% else %}Inactive{% endif %}</td><td><a href="{% url 'department_update' department.pk %}" class="btn btn-sm btn-outline-primary">Edit</a></td></tr>{% empty %}<tr><td colspan="6" class="text-center text-muted py-5">No departments configured.</td></tr>{% endfor %}</tbody></table></div></div>
+{% include 'rooms/_pagination.html' with page=departments %}
+{% endblock %}

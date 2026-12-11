@@ -1,0 +1,36 @@
+{% extends 'base/base.html' %}
+{% block title %}Room types | Full Business Pro{% endblock %}
+{% block page_heading %}Room types{% endblock %}
+{% block content %}
+<div class="page-actions">
+  <div><h1>Room types</h1><p>Define pricing, occupancy, amenities and room specifications.</p></div>
+  {% if can_manage %}<a href="{% url 'room_type_create' %}" class="btn btn-primary"><i class="fa-solid fa-plus me-2"></i>Add room type</a>{% endif %}
+</div>
+<form method="get" class="panel config-filter mb-4">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-4"><label class="form-label">Search</label><input name="q" value="{{ filters.q }}" class="form-control" placeholder="Name or code"></div>
+    <div class="col-md-3"><label class="form-label">Property</label><select name="property" class="form-select"><option value="">All properties</option>{% for property in properties %}<option value="{{ property.pk }}" {% if filters.property == property.pk|stringformat:'s' %}selected{% endif %}>{{ property.name }}</option>{% endfor %}</select></div>
+    <div class="col-md-2"><label class="form-label">Status</label><select name="status" class="form-select"><option value="">All</option><option value="active" {% if filters.status == 'active' %}selected{% endif %}>Active</option><option value="inactive" {% if filters.status == 'inactive' %}selected{% endif %}>Inactive</option></select></div>
+    <div class="col-md-3 d-flex gap-2"><button class="btn btn-primary flex-grow-1">Apply filters</button><a href="{% url 'room_types' %}" class="btn btn-outline-secondary"><i class="fa-solid fa-xmark"></i></a></div>
+  </div>
+</form>
+<div class="config-grid">
+  {% for room_type in types %}
+    <article class="config-card">
+      <div class="config-card-image">
+        {% if room_type.image %}<img src="{{ room_type.image.url }}" alt="{{ room_type.name }}">{% else %}<div class="image-placeholder"><i class="fa-solid fa-bed"></i></div>{% endif %}
+        <span class="status {% if room_type.is_active %}status-available{% else %}status-cancelled{% endif %}">{% if room_type.is_active %}Active{% else %}Inactive{% endif %}</span>
+      </div>
+      <div class="config-card-body">
+        <div class="d-flex justify-content-between gap-2"><div><span class="config-code">{{ room_type.code }}</span><h5>{{ room_type.name }}</h5></div><strong class="config-rate">{{ room_type.currency }} {{ room_type.base_rate|floatformat:2 }}</strong></div>
+        <p>{{ room_type.short_description|default:room_type.description|truncatechars:90 }}</p>
+        <div class="config-meta"><span><i class="fa-solid fa-users"></i> {{ room_type.max_occupancy }} guests</span><span><i class="fa-solid fa-door-open"></i> {{ room_type.room_count }} rooms</span></div>
+        <div class="config-actions"><a href="{% url 'room_type_detail' room_type.pk %}" class="btn btn-outline-primary btn-sm">View details</a>{% if can_manage %}<a href="{% url 'room_type_update' room_type.pk %}" class="btn btn-outline-secondary btn-sm">Edit</a>{% endif %}</div>
+      </div>
+    </article>
+  {% empty %}
+    <div class="panel text-center py-5"><i class="fa-solid fa-layer-group fa-2x text-muted mb-3"></i><h5>No room types found</h5><p class="text-muted">Create a room type to begin configuring rooms.</p></div>
+  {% endfor %}
+</div>
+{% include 'rooms/_pagination.html' with page=types %}
+{% endblock %}

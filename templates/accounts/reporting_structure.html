@@ -1,0 +1,6 @@
+{% extends 'base/base.html' %}
+{% block title %}Reporting structure | Full Business Pro{% endblock %}
+{% block page_heading %}Reporting structure{% endblock %}
+{% block content %}
+<div class="page-actions"><div><h1>Reporting structure</h1><p>Review employee manager relationships.</p></div></div><div class="panel"><div class="table-responsive"><table class="table"><thead><tr><th>EMPLOYEE</th><th>POSITION</th><th>DEPARTMENT</th><th>REPORTS TO</th></tr></thead><tbody>{% for employee in employees %}<tr><td><strong>{{ employee.user.get_full_name|default:employee.user.username }}</strong><small class="d-block text-muted">{{ employee.employee_id }}</small></td><td>{{ employee.position.name }}</td><td>{{ employee.department.name }}</td><td>{{ employee.reporting_manager.user.get_full_name|default:employee.reporting_manager.user.username }}</td></tr>{% empty %}<tr><td colspan="4" class="text-center text-muted py-5">No reporting relationships configured.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

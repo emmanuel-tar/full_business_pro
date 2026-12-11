@@ -1,0 +1,8 @@
+{% extends 'base/base.html' %}
+{% block title %}Roles | Full Business Pro{% endblock %}
+{% block page_heading %}Roles{% endblock %}
+{% block content %}
+<div class="page-actions"><div><h1>Roles</h1><p>Manage permission templates and custom access roles.</p></div><a href="{% url 'role_create' %}" class="btn btn-primary"><i class="fa-solid fa-plus me-2"></i>Create role</a></div>
+<div class="panel"><div class="table-responsive"><table class="table"><thead><tr><th>ROLE</th><th>SCOPE</th><th>PROPERTY</th><th>EMPLOYEES</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody>{% for role in roles %}<tr><td><strong>{{ role.name }}</strong><small class="d-block text-muted">{{ role.code }}</small></td><td>{{ role.get_scope_display }}</td><td>{{ role.property.name|default:'Global template' }}</td><td>{{ role.employee_count }}</td><td>{% if role.is_active %}Active{% else %}Inactive{% endif %}</td><td><div class="d-flex gap-2"><a href="{% url 'role_update' role.pk %}" class="btn btn-sm btn-outline-primary">Edit</a><form method="post" action="{% url 'role_duplicate' role.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Duplicate</button></form><form method="post" action="{% url 'role_toggle' role.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">{% if role.is_active %}Deactivate{% else %}Activate{% endif %}</button></form></div></td></tr>{% empty %}<tr><td colspan="6" class="text-center text-muted py-5">No roles configured.</td></tr>{% endfor %}</tbody></table></div></div>
+{% include 'rooms/_pagination.html' with page=roles %}
+{% endblock %}

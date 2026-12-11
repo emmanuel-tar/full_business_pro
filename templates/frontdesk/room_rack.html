@@ -1,0 +1,208 @@
+{% extends 'base/base.html' %}
+{% load static frontdesk_tags %}
+{% block title %}Room rack | Full Business Pro{% endblock %}
+{% block page_heading %}Room rack{% endblock %}
+{% block content %}
+<div id="roomRackRoot" data-csrf="{{ csrf_token }}">
+  <div class="page-actions">
+    <div>
+      <h1>Room rack</h1>
+      <p>Live occupancy, housekeeping and maintenance overview.</p>
+    </div>
+    {% if can_manage_reservations %}
+      <a class="btn btn-primary" href="{% url 'booking_create' %}">
+        <i class="fa-solid fa-plus me-2"></i>New reservation
+      </a>
+    {% endif %}
+  </div>
+
+  <div class="row g-3 mb-4">
+    {% for label,value,key in summary_items %}
+      <div class="col-6 col-md-4 col-xl-3">
+        <div class="rack-stat">
+          <span>{{ label }}</span>
+          <strong>{{ value }}</strong>
+          <i class="fa-solid {{ key }}"></i>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <form method="get" class="panel rack-filter-panel mb-4">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-4 col-xl-3">
+        <label class="form-label">Search</label>
+        <div class="input-group">
+          <span class="input-group-text"><i class="fa-solid fa-magnifying-glass"></i></span>
+          <input class="form-control" name="q" value="{{ filters.q }}" placeholder="Room or guest">
+        </div>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label">Floor</label>
+        <select name="floor" class="form-select">
+          <option value="">All floors</option>
+          {% for floor in floors %}
+          <option value="{{ floor.pk }}" {% if filters.floor == floor.pk|stringformat:'s' %}selected{% endif %}>{{ floor.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label">Category</label>
+        <select name="category" class="form-select">
+          <option value="">All categories</option>
+          {% for category in categories %}
+            <option value="{{ category.room_type_id }}" {% if filters.category == category.room_type_id|stringformat:'s' %}selected{% endif %}>{{ category.room_type__name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label">Occupancy</label>
+        <select name="occupancy" class="form-select">
+          <option value="">Any status</option>
+          {% for value,label in occupancy_choices %}
+            <option value="{{ value }}" {% if filters.occupancy == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label">Housekeeping</label>
+        <select name="housekeeping" class="form-select">
+          <option value="">Any status</option>
+          {% for value,label in housekeeping_choices %}
+            <option value="{{ value }}" {% if filters.housekeeping == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label">Maintenance</label>
+        <select name="maintenance" class="form-select">
+          <option value="">Any</option>
+          <option value="active" {% if filters.maintenance == 'active' %}selected{% endif %}>Active issues</option>
+          <option value="none" {% if filters.maintenance == 'none' %}selected{% endif %}>No active issues</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-2 d-flex gap-2">
+        <button class="btn btn-primary flex-grow-1">Apply</button>
+        <a class="btn btn-outline-secondary" href="{% url 'room_rack' %}" title="Clear filters"><i class="fa-solid fa-xmark"></i></a>
+      </div>
+      <div class="col-md-auto ms-auto">
+        <div class="view-toggle" aria-label="Room display mode">
+          <button type="button" class="active" data-view="grid" title="Grid view"><i class="fa-solid fa-grip"></i></button>
+          <button type="button" data-view="list" title="List view"><i class="fa-solid fa-list"></i></button>
+        </div>
+      </div>
+    </div>
+  </form>
+
+  <div class="rack-layout">
+    <div class="rack-main">
+      {% for group in room_groups %}
+        <section class="floor-group">
+          <div class="floor-heading">
+            <h2>{{ group.floor }}</h2>
+            <span>{{ group.rooms|length }} room{{ group.rooms|length|pluralize }}</span>
+          </div>
+          <div class="room-grid">
+            {% for room in group.rooms %}
+              {% with booking=current_bookings|get_item:room.id %}
+                <button type="button"
+                  class="room-card room-{{ room.status }} housekeeping-{{ room.housekeeping_status }}"
+                  data-room-detail="{% url 'room_detail' room.pk %}">
+                  <span class="room-card-top">
+                    <span>
+                      <span class="room-number">{{ room.number }}</span>
+                      <span class="room-category">{{ room.room_type.name }}</span>
+                    </span>
+                    <span class="status status-{{ room.status }}">{{ room.get_status_display }}</span>
+                  </span>
+                  <span class="room-card-body">
+                    {% if booking %}
+                      <span class="guest-name">{{ booking.guest }}</span>
+                      <span class="guest-meta">
+                        <i class="fa-solid fa-calendar-check"></i>
+                        {{ booking.check_in|date:'d M' }} – {{ booking.check_out|date:'d M Y' }}
+                      </span>
+                    {% else %}
+                      <span class="guest-name muted">No in-house guest</span>
+                    {% endif %}
+                    <span class="room-card-statuses">
+                      <span class="mini-status hk-{{ room.housekeeping_status }}">
+                        <i class="fa-solid fa-broom"></i> {{ room.get_housekeeping_status_display }}
+                      </span>
+                      <span class="mini-status">
+                        <i class="fa-solid fa-layer-group"></i> {{ room.floor|default:'Unassigned' }}
+                      </span>
+                    </span>
+                  </span>
+                  <span class="room-card-footer">View room details <i class="fa-solid fa-arrow-right"></i></span>
+                </button>
+              {% endwith %}
+            {% endfor %}
+          </div>
+        </section>
+      {% empty %}
+        <div class="panel text-center py-5">
+          <i class="fa-solid fa-bed fa-2x text-muted mb-3"></i>
+          <h5>No rooms match these filters</h5>
+          <p class="text-muted">Adjust the filters or clear them to show the full room rack.</p>
+          <a href="{% url 'room_rack' %}" class="btn btn-outline-primary">Clear filters</a>
+        </div>
+      {% endfor %}
+    </div>
+
+    <aside class="rack-sidebar">
+      <div class="panel">
+        <div class="panel-heading">
+          <div>
+            <h5>Upcoming reservations</h5>
+            <p>Next arrivals on the rack</p>
+          </div>
+        </div>
+        <div class="arrival-list">
+          {% for booking in upcoming_reservations %}
+            <div class="arrival-item">
+              <div class="arrival-date">
+                <strong>{{ booking.check_in|date:'d' }}</strong>
+                <span>{{ booking.check_in|date:'M' }}</span>
+              </div>
+              <div>
+                <strong>{{ booking.guest }}</strong>
+                <span>Room {{ booking.room.number }} · {{ booking.room.room_type.name }}</span>
+              </div>
+              <span class="status status-{{ booking.status }}">{{ booking.get_status_display }}</span>
+            </div>
+          {% empty %}
+            <p class="text-muted small mb-0">No upcoming reservations.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="offcanvas offcanvas-end room-detail-offcanvas" tabindex="-1" id="roomDetailPanel">
+    <div class="offcanvas-header">
+      <div>
+        <span class="eyebrow">ROOM INFORMATION</span>
+        <h5 class="offcanvas-title">Room details</h5>
+      </div>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body" id="roomDetailContent">
+      <div class="text-center py-5 text-muted">Select a room to view details.</div>
+    </div>
+  </div>
+
+  <div class="toast-container position-fixed bottom-0 end-0 p-3">
+    <div id="roomRackToast" class="toast" role="alert">
+      <div class="toast-header">
+        <strong class="me-auto">Room rack</strong>
+        <button type="button" class="btn-close" data-bs-dismiss="toast"></button>
+      </div>
+      <div class="toast-body"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'js/room-rack.js' %}"></script>
+{% endblock %}
