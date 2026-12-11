@@ -590,7 +590,7 @@ def role_duplicate(request, pk):
     role = Role.objects.create(
         property=original.property,
         name=f'{original.name} Copy',
-        code=f'{original.code}-copy',
+        code=f'{original.code}-copy-{Role.objects.count() + 1}',
         description=original.description,
         scope=original.scope,
         is_active=False,
