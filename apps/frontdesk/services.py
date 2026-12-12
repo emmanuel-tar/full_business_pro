@@ -1,10 +1,13 @@
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 
 from django.db import transaction
 from django.utils import timezone
 
 from apps.bookings.models import Booking
-from apps.bookings.services import overlapping_bookings, validate_room_availability
+from apps.bookings.services import (
+    overlapping_bookings,
+    validate_room_availability,
+)
 from apps.rooms.models import Room
 
 from .models import GuestFolio, HousekeepingTask, RoomStatusLog
@@ -49,18 +52,23 @@ def sync_room_occupancy(room, actor, notes=''):
     if room.status == 'out_of_order':
         return
     today = timezone.localdate()
+    from apps.bookings.models import ReservationPolicy
+    policy = ReservationPolicy.objects.filter(property_id=room.property_id).first()
+    reserving_statuses = ('confirmed',)
+    if policy is None or policy.pending_holds_inventory:
+        reserving_statuses = ('pending', 'confirmed')
     checked_in = Booking.objects.filter(
         room=room, status='checked_in', check_in__lte=today, check_out__gt=today
     ).exists()
     reserved = Booking.objects.filter(
         room=room,
-        status__in=('pending', 'confirmed'),
+        status__in=reserving_statuses,
         check_in__lte=today,
         check_out__gt=today,
     ).exists()
     future = Booking.objects.filter(
         room=room,
-        status__in=('pending', 'confirmed'),
+        status__in=reserving_statuses,
         check_in__gt=today,
         check_out__gt=today,
     ).exists()
@@ -141,8 +149,37 @@ def extend_stay(booking_id, new_check_out, actor):
     room = Room.objects.select_for_update().get(pk=booking.room_id)
     validate_room_availability(room, booking.check_in, new_check_out, booking)
     old_check_out = booking.check_out
+    added_nights = (new_check_out - old_check_out).days
+    old_nights = max(booking.nights, 1)
+    added_room_subtotal = (
+        booking.nightly_rate * added_nights
+    ).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+    added_guest_amount = (
+        booking.additional_guest_amount * added_nights / old_nights
+    ).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+    from apps.bookings.models import ReservationPolicy
+    policy = ReservationPolicy.objects.filter(property_id=booking.property_id).first()
+    tax_percent = policy.tax_percent if policy else Decimal('0')
+    service_percent = policy.service_charge_percent if policy else Decimal('0')
+    added_taxable = added_room_subtotal + added_guest_amount
+    added_tax = (
+        added_taxable * tax_percent / Decimal('100')
+    ).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+    added_service_charge = (
+        added_taxable * service_percent / Decimal('100')
+    ).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
     booking.check_out = new_check_out
-    booking.save(update_fields=['check_out', 'total_amount'])
+    booking.room_subtotal += added_room_subtotal
+    booking.additional_guest_amount += added_guest_amount
+    booking.tax_amount += added_tax
+    booking.service_charge_amount += added_service_charge
+    booking.total_amount += (
+        added_room_subtotal + added_guest_amount + added_tax + added_service_charge
+    )
+    booking.save(update_fields=[
+        'check_out', 'room_subtotal', 'additional_guest_amount',
+        'tax_amount', 'service_charge_amount', 'total_amount',
+    ])
     RoomStatusLog.objects.create(
         room=room,
         changed_by=actor,
@@ -165,9 +202,20 @@ def change_room(booking_id, new_room_id, actor, reason=''):
     new_room = Room.objects.select_for_update().get(pk=new_room_id)
     if old_room.pk == new_room.pk:
         raise RoomOperationError('Select a different room.')
+    if new_room.property_id != booking.property_id:
+        raise RoomOperationError('A guest stay cannot be transferred to another property.')
+    if booking.adults + booking.children > new_room.effective_max_occupancy:
+        raise RoomOperationError('The selected room cannot accommodate this guest count.')
+    if (
+        booking.adults > new_room.room_type.adult_capacity
+        or booking.children > new_room.room_type.children_capacity
+    ):
+        raise RoomOperationError('The selected room type cannot accommodate this guest count.')
     validate_room_availability(new_room, booking.check_in, booking.check_out, booking)
     booking.room = new_room
-    booking.save(update_fields=['room'])
+    booking.room_type = new_room.room_type
+    booking.property = new_room.property
+    booking.save(update_fields=['room', 'room_type', 'property'])
     update_room_state(
         old_room, actor, 'Guest transferred out', occupancy='available',
         housekeeping='dirty', notes=reason or 'Guest room transfer',

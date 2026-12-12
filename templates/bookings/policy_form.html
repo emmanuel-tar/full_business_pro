@@ -1,0 +1,13 @@
+{% extends 'base/base.html' %}
+{% block page_heading %}Reservation policy{% endblock %}
+{% block content %}
+<div class="page-actions"><div><h1>Reservation policy</h1><p>Configure tax, service charges, inventory holds and manual no-show policy.</p></div><a class="btn btn-outline-primary" href="{% url 'payment_method_manage' %}?property={{ property_obj.pk }}"><i class="fa-solid fa-credit-card me-2"></i>Payment methods</a></div>
+<div class="panel mb-3"><form method="get" class="row g-2 align-items-end"><div class="col-md-5"><label class="form-label">Property</label><select class="form-select" name="property" onchange="this.form.submit()">{% for property in properties %}<option value="{{ property.pk }}" {% if property.pk == property_obj.pk %}selected{% endif %}>{{ property.name }}</option>{% endfor %}</select></div></form></div>
+<div class="panel form-panel"><form method="post">{% csrf_token %}<input type="hidden" name="property" value="{{ property_obj.pk }}">{% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}<div class="row g-3">
+  <div class="col-md-6"><label class="form-label">Tax (%)</label>{{ form.tax_percent }}{% for error in form.tax_percent.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>
+  <div class="col-md-6"><label class="form-label">Service charge (%)</label>{{ form.service_charge_percent }}{% for error in form.service_charge_percent.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>
+  <div class="col-md-6"><label class="form-label">No-show fee (%)</label>{{ form.no_show_fee_percent }}{% for error in form.no_show_fee_percent.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>
+  <div class="col-md-6"><label class="form-label">Arrival grace period (hours)</label>{{ form.arrival_grace_hours }}{% for error in form.arrival_grace_hours.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>
+  <div class="col-12"><div class="form-check">{{ form.pending_holds_inventory }}<label class="form-check-label ms-2" for="{{ form.pending_holds_inventory.id_for_label }}">Pending reservations hold room inventory</label><div class="form-text">When disabled, only confirmed reservations and checked-in stays block availability.</div></div></div>
+</div><div class="alert alert-info mt-4 mb-0"><i class="fa-solid fa-circle-info me-2"></i>Tax and service settings are snapshotted on new reservations. Existing reservation totals are not recalculated by policy changes.</div><button class="btn btn-primary mt-4">Save policy</button></form></div>
+{% endblock %}

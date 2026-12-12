@@ -1,5 +1,7 @@
 import csv
 from datetime import timedelta
+from typing import cast
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth import login
@@ -55,6 +57,19 @@ from .services import (
     require_permission,
     terminate_session,
 )
+
+
+def csrf_failure(request, reason=''):
+    if request.path == '/accounts/login/':
+        response = redirect('login')
+        response.delete_cookie('csrftoken')
+        query = {'csrf_expired': '1'}
+        if request.POST.get('next'):
+            query['next'] = request.POST['next']
+        response['Location'] = f"{response['Location']}?{urlencode(query)}"
+        return response
+    from django.views.csrf import csrf_failure as default_csrf_failure
+    return default_csrf_failure(request, reason)
 
 
 def _client_ip(request):
@@ -121,12 +136,14 @@ class CustomLoginView(LoginView):
         )
         record_audit(user, 'Successful login', 'security', request=self.request)
         response = super().form_valid(form)
-        UserSession.objects.create(
-            user=user,
+        UserSession.objects.update_or_create(
             session_key=self.request.session.session_key,
-            ip_address=_client_ip(self.request),
-            user_agent=self.request.META.get('HTTP_USER_AGENT', ''),
-            expires_at=timezone.now() + timedelta(seconds=28800),
+            defaults={
+                'user': user,
+                'ip_address': _client_ip(self.request),
+                'user_agent': self.request.META.get('HTTP_USER_AGENT', ''),
+                'expires_at': timezone.now() + timedelta(seconds=28800),
+            },
         )
         return response
 
@@ -150,10 +167,11 @@ class CustomPasswordChangeView(PasswordChangeView):
 
     def form_valid(self, form):
         response = super().form_valid(form)
-        self.request.user.must_change_password = False
-        self.request.user.save(update_fields=['must_change_password'])
+        user = cast(User, self.request.user)
+        user.must_change_password = False
+        user.save(update_fields=['must_change_password'])
         record_audit(
-            self.request.user,
+            user,
             'Password changed',
             'security',
             request=self.request,
@@ -310,7 +328,7 @@ def employee_detail(request, pk):
         'accounts/employee_detail.html',
         {
             'employee': employee,
-            'roles': employee.user.custom_roles.all(),
+            'roles': employee.user.custom_roles.all(),  # type: ignore[attr-defined]
             'can_edit': request.user.has_permission_code('employees.edit'),
             'can_deactivate': request.user.has_permission_code('employees.deactivate'),
             'can_assign_roles': request.user.has_permission_code('employees.assign_roles'),

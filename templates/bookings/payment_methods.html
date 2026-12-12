@@ -1,0 +1,57 @@
+{% extends 'base/base.html' %}
+{% block page_heading %}Payment methods{% endblock %}
+{% block content %}
+<div class="page-actions">
+  <div>
+    <a href="{% url 'reservation_policy' %}?property={{ property_obj.pk }}" class="back-link">
+      <i class="fa-solid fa-arrow-left me-2"></i>Reservation settings
+    </a>
+    <h1>Payment methods</h1>
+    <p>Configure the methods available for reservation payments and refunds.</p>
+  </div>
+</div>
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="panel">
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead><tr><th>METHOD</th><th>CODE</th><th>STATUS</th><th>DEFAULT</th><th></th></tr></thead>
+          <tbody>
+            {% for method in methods %}
+            <tr>
+              <td><strong>{{ method.name }}</strong></td>
+              <td><code>{{ method.code }}</code></td>
+              <td>{% if method.is_active %}Active{% else %}Inactive{% endif %}</td>
+              <td>{% if method.is_default %}<i class="fa-solid fa-circle-check text-success"></i>{% else %}—{% endif %}</td>
+              <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'payment_method_edit' method.pk %}?property={{ property_obj.pk }}">Edit</a></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center text-muted py-5">No payment methods configured.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="panel">
+      <h2 class="h5">{% if editing %}Edit {{ editing.name }}{% else %}Add payment method{% endif %}</h2>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="property" value="{{ property_obj.pk }}">
+        {% for field in form %}
+        <div class="mb-3">
+          {% if field.field.widget.input_type == 'checkbox' %}
+          <div class="form-check">{{ field }}<label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label></div>
+          {% else %}
+          <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+          {% endif %}
+          {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+        </div>
+        {% endfor %}
+        <button class="btn btn-primary w-100">Save method</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

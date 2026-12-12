@@ -1,7 +1,7 @@
 from datetime import timedelta
 
 from django.core import mail
-from django.test import TestCase, override_settings
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -387,3 +387,29 @@ class EmployeeManagementTests(TestCase):
             ).count(),
             5,
         )
+
+    def test_stale_login_csrf_redirects_to_fresh_login(self):
+        client = Client(enforce_csrf_checks=True)
+        response = client.post(
+            reverse('login'),
+            {'username': self.employee.user.username, 'password': 'test-password'},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, '/accounts/login/?csrf_expired=1')
+        self.assertEqual(response.cookies['csrftoken']['max-age'], 0)
+
+        login_page = client.get(response.url)
+        self.assertEqual(login_page.status_code, 200)
+        self.assertContains(login_page, 'Your sign-in session expired')
+        self.assertIn('csrftoken', login_page.cookies)
+
+        retry = client.post(
+            reverse('login'),
+            {
+                'username': self.employee.user.username,
+                'password': 'test-password',
+                'csrfmiddlewaretoken': login_page.context['csrf_token'],
+            },
+        )
+        self.assertEqual(retry.status_code, 302)
+        self.assertEqual(retry.url, '/dashboard/')

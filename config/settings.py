@@ -29,5 +29,6 @@ DEFAULT_AUTO_FIELD='django.db.models.BigAutoField'
 LOGIN_URL='login'; LOGIN_REDIRECT_URL='dashboard'; LOGOUT_REDIRECT_URL='login'
 SESSION_COOKIE_AGE=28800
 SESSION_SAVE_EVERY_REQUEST=True
+CSRF_FAILURE_VIEW='apps.accounts.views.csrf_failure'
 
 AUTH_USER_MODEL = 'accounts.User'

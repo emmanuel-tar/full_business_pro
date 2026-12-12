@@ -1,0 +1,32 @@
+{% extends 'base/base.html' %}
+{% load static %}
+{% block page_heading %}Reservation dashboard{% endblock %}
+{% block content %}
+<div class="page-actions">
+  <div><h1>Reservation dashboard</h1><p>Live arrivals, departures and booking performance.</p></div>
+  <div class="d-flex gap-2"><a class="btn btn-outline-primary" href="{% url 'booking_calendar' %}"><i class="fa-regular fa-calendar me-2"></i>Availability</a><a class="btn btn-primary" href="{% url 'booking_create' %}"><i class="fa-solid fa-plus me-2"></i>New reservation</a></div>
+</div>
+<div class="row g-3 mb-4">
+  {% for label,value,icon in summary_cards %}
+  <div class="col-6 col-xl-3"><div class="panel reservation-stat"><span class="reservation-stat-icon"><i class="fa-solid {{ icon }}"></i></span><div><small>{{ label }}</small><strong>{{ value }}</strong></div></div></div>
+  {% endfor %}
+</div>
+<div class="row g-4">
+  <div class="col-xl-7"><div class="panel h-100"><div class="section-heading"><div><h2>Reservation trends</h2><p>Bookings created in the last six months</p></div></div><div class="chart-wrap"><canvas id="reservationTrend"></canvas></div></div></div>
+  <div class="col-xl-5"><div class="panel h-100"><div class="section-heading"><div><h2>Today's operations</h2><p>Arrivals and departures requiring attention</p></div></div>
+    <div class="reservation-quick-links"><a href="{% url 'booking_list' %}?status=confirmed"><span class="quick-icon"><i class="fa-solid fa-arrow-right-to-bracket"></i></span><span><strong>Arrivals today</strong><small>Confirmed reservations due today</small></span><b>{{ summary.arrivals }}</b></a><a href="{% url 'booking_list' %}?status=checked_in"><span class="quick-icon"><i class="fa-solid fa-arrow-right-from-bracket"></i></span><span><strong>Departures today</strong><small>Guests checking out today</small></span><b>{{ summary.departures }}</b></a><a href="{% url 'booking_list' %}?status=pending"><span class="quick-icon"><i class="fa-regular fa-clock"></i></span><span><strong>Pending confirmations</strong><small>Awaiting confirmation</small></span><b>{{ summary.pending }}</b></a></div>
+  </div></div>
+  <div class="col-xl-6"><div class="panel"><div class="section-heading"><div><h2>Upcoming arrivals</h2><p>Next confirmed guest arrivals</p></div><a href="{% url 'booking_list' %}" class="btn btn-sm btn-light">View all</a></div>
+    <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Guest</th><th>Room</th><th>Arrival</th><th>Status</th></tr></thead><tbody>{% for booking in upcoming_arrivals %}<tr><td><a href="{% url 'booking_detail' booking.pk %}">{{ booking.guest }}</a><small class="d-block text-muted">{{ booking.reference }}</small></td><td>{% if booking.room %}{{ booking.room.number }}{% else %}Waitlist{% endif %}</td><td>{{ booking.check_in|date:'d M Y' }}</td><td><span class="status status-{{ booking.status }}">{{ booking.get_status_display }}</span></td></tr>{% empty %}<tr><td colspan="4" class="text-muted text-center py-4">No upcoming arrivals.</td></tr>{% endfor %}</tbody></table></div>
+  </div></div>
+  <div class="col-xl-6"><div class="panel"><div class="section-heading"><div><h2>Upcoming departures</h2><p>Current in-house guests</p></div></div><div class="table-responsive"><table class="table align-middle"><thead><tr><th>Guest</th><th>Room</th><th>Departure</th><th>Folio</th></tr></thead><tbody>{% for booking in upcoming_departures %}<tr><td><a href="{% url 'booking_detail' booking.pk %}">{{ booking.guest }}</a><small class="d-block text-muted">{{ booking.reference }}</small></td><td>{% if booking.room %}{{ booking.room.number }}{% endif %}</td><td>{{ booking.check_out|date:'d M Y' }}</td><td><span class="text-muted">{{ booking.currency }} {{ booking.balance|floatformat:2 }}</span></td></tr>{% empty %}<tr><td colspan="4" class="text-muted text-center py-4">No upcoming departures.</td></tr>{% endfor %}</tbody></table></div></div></div>
+  <div class="col-12"><div class="panel"><div class="section-heading"><div><h2>Recent reservations</h2><p>Latest booking activity</p></div><a href="{% url 'booking_list' %}" class="btn btn-sm btn-light">All reservations</a></div><div class="table-responsive"><table class="table align-middle"><thead><tr><th>Reference</th><th>Guest</th><th>Stay</th><th>Room</th><th>Total</th><th>Status</th></tr></thead><tbody>{% for booking in recent_bookings %}<tr><td><a href="{% url 'booking_detail' booking.pk %}" class="fw-semibold">{{ booking.reference }}</a></td><td>{{ booking.guest }}</td><td>{{ booking.check_in|date:'d M' }} – {{ booking.check_out|date:'d M Y' }}</td><td>{% if booking.room %}{{ booking.room.number }}{% else %}{{ booking.room_type.name }} · Waitlist{% endif %}</td><td>{{ booking.currency }} {{ booking.total_amount|floatformat:2 }}</td><td><span class="status status-{{ booking.status }}">{{ booking.get_status_display }}</span></td></tr>{% empty %}<tr><td colspan="6" class="text-center text-muted py-4">No reservations recorded.</td></tr>{% endfor %}</tbody></table></div></div></div>
+</div>
+{{ trend_labels|json_script:"trend-labels" }}
+{{ trend_values|json_script:"trend-values" }}
+{% endblock %}
+{% block scripts %}<script src="https://cdn.jsdelivr.net/npm/chart.js"></script><script>
+const labels = JSON.parse(document.getElementById('trend-labels').textContent);
+const values = JSON.parse(document.getElementById('trend-values').textContent);
+new Chart(document.getElementById('reservationTrend'), {type:'line',data:{labels,datasets:[{label:'Reservations',data:values,borderColor:'#2768d5',backgroundColor:'rgba(39,104,213,.12)',fill:true,tension:.35}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{precision:0}}}}});
+</script>{% endblock %}

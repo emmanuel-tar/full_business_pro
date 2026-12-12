@@ -1,0 +1,6 @@
+{% extends 'base/base.html' %}
+{% block page_heading %}{{ page_title }}{% endblock %}
+{% block content %}
+<div class="page-actions"><div><a href="{% url 'corporate_customer_list' %}" class="back-link"><i class="fa-solid fa-arrow-left me-2"></i>Corporate accounts</a><h1>{{ page_title }}</h1><p>Set up company contacts and direct-billing terms.</p></div></div>
+<div class="panel form-panel"><form method="post">{% csrf_token %}{% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}<div class="row g-3">{% for field in form %}<div class="{% if field.name == 'billing_address' %}col-12{% else %}col-md-6{% endif %}"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>{% endfor %}</div><div class="d-flex gap-2 mt-4"><button class="btn btn-primary">Save corporate account</button><a href="{% url 'corporate_customer_list' %}" class="btn btn-light">Cancel</a></div></form></div>
+{% endblock %}

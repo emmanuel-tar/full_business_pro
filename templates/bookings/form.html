@@ -1,1 +1,37 @@
-{% extends 'base/base.html' %}{% block page_heading %}New reservation{% endblock %}{% block content %}<div class="page-actions"><div><h1>New reservation</h1><p>Create a reservation and assign a room.</p></div></div><div class="panel form-panel"><form method="post">{% csrf_token %}{% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}<div class="row g-3">{% for field in form %}<div class="col-md-6"><label class="form-label">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>{% endfor %}</div><div class="d-flex gap-2 mt-4"><button class="btn btn-primary">Create reservation</button><a href="{% url 'booking_list' %}" class="btn btn-light">Cancel</a></div></form></div>{% endblock %}
+{% extends 'base/base.html' %}
+{% load static %}
+{% block page_heading %}{{ page_title }}{% endblock %}
+{% block content %}
+<div class="page-actions"><div><a href="{% url 'booking_list' %}" class="back-link"><i class="fa-solid fa-arrow-left me-2"></i>Reservations</a><h1>{{ page_title }}</h1><p>Capture guest details, stay dates, room and payment in one guided flow.</p></div></div>
+<div class="reservation-wizard">
+  <div class="wizard-progress"><div class="wizard-step active"><span>1</span><div><strong>Guest</strong><small>Who is staying?</small></div></div><i></i><div class="wizard-step active"><span>2</span><div><strong>Stay</strong><small>Dates &amp; room</small></div></div><i></i><div class="wizard-step active"><span>3</span><div><strong>Rate</strong><small>Price snapshot</small></div></div><i></i><div class="wizard-step active"><span>4</span><div><strong>Payment</strong><small>Optional receipt</small></div></div></div>
+  <form method="post" id="reservation-form" data-availability-url="{% url available_rooms_url %}" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="panel reservation-form-panel">
+      <div class="form-section"><div class="form-section-title"><span>01</span><div><h2>Guest information</h2><p>Select an existing guest or add a new guest profile.</p></div></div>
+        <div class="row g-3">
+          {% for field in form %}{% if field.name == 'existing_guest' or field.name == 'first_name' or field.name == 'last_name' or field.name == 'email' or field.name == 'phone' or field.name == 'alternative_phone' or field.name == 'nationality' or field.name == 'id_type' or field.name == 'id_number' or field.name == 'address' or field.name == 'special_requests' %}
+          <div class="{% if field.name == 'address' or field.name == 'special_requests' %}col-md-6{% else %}col-md-4{% endif %} form-field" data-field="{{ field.name }}"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+          {% endif %}{% endfor %}
+        </div>
+      </div>
+      <div class="form-section"><div class="form-section-title"><span>02</span><div><h2>Booking details</h2><p>Choose property, stay dates and guest count.</p></div></div>
+        <div class="row g-3">{% for field in form %}{% if field.name == 'property' or field.name == 'check_in' or field.name == 'check_out' or field.name == 'adults' or field.name == 'children' or field.name == 'source' or field.name == 'channel' or field.name == 'reservation_type' or field.name == 'status' %}<div class="col-md-4 form-field"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>{% endif %}{% endfor %}</div>
+      </div>
+      <div class="form-section"><div class="form-section-title"><span>03</span><div><h2>Room selection &amp; pricing</h2><p>Availability is checked again when the reservation is saved.</p></div></div>
+        <div class="row g-3">
+          {% for field in form %}{% if field.name == 'room_type' or field.name == 'floor' or field.name == 'room' or field.name == 'corporate_customer' or field.name == 'discount_amount' %}<div class="col-md-6 form-field"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>{% endif %}{% endfor %}
+          <div class="col-12"><button class="btn btn-sm btn-outline-primary" type="button" id="check-availability"><i class="fa-solid fa-magnifying-glass me-2"></i>Check room availability</button><span class="ms-2 small text-muted" id="availability-message" aria-live="polite"></span></div>
+          <div class="col-12 form-field"><label class="form-label" for="{{ form.notes.id_for_label }}">Special requests / booking notes</label>{{ form.notes }}{% for error in form.notes.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+        </div>
+      </div>
+      <div class="form-section"><div class="form-section-title"><span>04</span><div><h2>Deposit or payment</h2><p>Only enter money already received; no card data is stored.</p></div></div>
+        <div class="row g-3">{% for field in form %}{% if field.name == 'payment_amount' or field.name == 'payment_method' or field.name == 'payment_reference' %}<div class="col-md-4 form-field"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>{% endif %}{% endfor %}</div>
+      </div>
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-3"><span class="text-muted small"><i class="fa-solid fa-shield-halved me-1"></i>Reservation totals are saved as a historical price snapshot.</span><div class="d-flex gap-2"><a href="{% url 'booking_list' %}" class="btn btn-light">Cancel</a><button type="submit" class="btn btn-primary px-4">{% if booking %}Save changes{% else %}Create reservation{% endif %}<i class="fa-solid fa-arrow-right ms-2"></i></button></div></div>
+    </div>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/reservation-form.js' %}"></script>{% endblock %}

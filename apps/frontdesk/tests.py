@@ -286,6 +286,21 @@ class RoomRackTestCase(TestCase):
         with self.assertRaisesRegex(ValueError, 'already booked'):
             extend_stay(booking.pk, start + timedelta(days=5), self.receptionist)
 
+    def test_stay_extension_updates_price_snapshot(self):
+        start = timezone.localdate()
+        booking = self._booking(
+            self.occupied_room,
+            start,
+            start + timedelta(days=2),
+            status='checked_in',
+        )
+        original_total = booking.total_amount
+        extend_stay(booking.pk, start + timedelta(days=4), self.receptionist)
+        booking.refresh_from_db()
+        self.assertEqual(booking.room_subtotal, Decimal('100000.00'))
+        self.assertEqual(booking.total_amount, original_total + Decimal('50000.00'))
+        self.assertEqual(booking.nights, 4)
+
     def test_checkout_day_can_be_next_guest_checkin_day(self):
         start = timezone.localdate() + timedelta(days=2)
         end = start + timedelta(days=3)
